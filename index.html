@@ -46,10 +46,10 @@ const lanes = [
   { y: 5, type: "log", speed: -95, items: [60, 310] },
   { y: 6, type: "log", speed: 70, items: [0, 200, 400] },
   { y: 8, type: "car", speed: 130, items: [0, 230, 460] },
-  { y: 9, type: "truck", speed: -170, items: [80, 350] },
-  { y: 10, type: "car", speed: 110, items: [20, 260, 500] },
+  { y: 9, type: "car", speed: 170, items: [80, 350] },
+  { y: 10, type: "", speed: 110, items: [] },
   { y: 11, type: "truck", speed: -150, items: [100, 390] },
-  { y: 12, type: "car", speed: 180, items: [0, 210, 420] }
+  { y: 12, type: "truck", speed: -180, items: [0, 210, 420] }
 ];
 const laneLengths = { 2: 160, 3: 180, 4: 190, 5: 220, 6: 160 };
 let soundOn = true;
@@ -220,9 +220,20 @@ function drawBackground() {
   // Road
   ctx.fillStyle = "#353a40";
   ctx.fillRect(0, 320, 600, 200);
-  // Road markings
+  // Subtle road texture
+  ctx.fillStyle = "rgba(255,255,255,0.035)";
+  for (let i = 0; i < 35; i++) {
+    const x = (i * 83) % 600;
+    const y = 325 + ((i * 47) % 185);
+    ctx.fillRect(x, y, 12, 2);
+  }
+  // Double yellow centre line
+  ctx.fillStyle = "#e6c84f";
+  ctx.fillRect(0, 418, 600, 4);
+  ctx.fillRect(0, 426, 600, 4);
+  // Road lane markings
   ctx.fillStyle = "#b7a85c";
-  for (let y of [360, 400, 440, 480]) {
+  for (let y of [360, 480]) {
     for (let x = 0; x < 600; x += 70) {
       ctx.fillRect(x, y, 35, 3);
     }
@@ -237,10 +248,60 @@ function drawBackground() {
     const y = 95 + (i * 37) % 215;
     ctx.fillRect(x, y, 15, 2);
   }
-  // Median strips
+  // Grassy banks
   ctx.fillStyle = "#315d35";
   ctx.fillRect(0, 280, 600, 40);
   ctx.fillRect(0, 520, 600, 80);
+  // Decorative grass, flowers and stones
+  const drawBankDecorations = (top) => {
+    for (let i = 0; i < 65; i++) {
+      const x = (i * 97 + 23) % 600;
+      const y = top + 5 + ((i * 17) % 28);
+      // Small grass tufts
+      ctx.strokeStyle = i % 2 ? "#6caa50" : "#91b95c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 5);
+      ctx.lineTo(x - 3, y - 2);
+      ctx.moveTo(x, y + 5);
+      ctx.lineTo(x + 2, y - 4);
+      ctx.moveTo(x, y + 5);
+      ctx.lineTo(x + 5, y);
+      ctx.stroke();
+      // Flowers
+      if (i % 4 === 0) {
+        const colours = ["#f4d76b", "#f5a6c5", "#eee8dc", "#c7a3ed"];
+        const colour = colours[i % colours.length];
+        ctx.fillStyle = colour;
+        for (let p = 0; p < 5; p++) {
+          const angle = p * Math.PI * 2 / 5;
+          ctx.beginPath();
+          ctx.arc(
+            x + Math.cos(angle) * 3,
+            y - 5 + Math.sin(angle) * 3,
+            2,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+        ctx.fillStyle = "#e6b94e";
+        ctx.beginPath();
+        ctx.arc(x, y - 5, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Occasional little stones
+      if (i % 9 === 0) {
+        ctx.fillStyle = "#89918a";
+        ctx.beginPath();
+        ctx.ellipse(x + 12, y + 3, 5, 3, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+  // Upper and lower bank decorations
+  drawBankDecorations(280);
+  drawBankDecorations(520);
   // Top bank
   ctx.fillStyle = "#164d77";
   ctx.fillRect(0, 0, 600, 80);
@@ -515,6 +576,40 @@ function drawObjects() {
       }
     });
   });
+  // Sign
+  ctx.save();
+  // Metal signpost
+  ctx.fillStyle = "#777d79";
+  ctx.fillRect(535, 250, 6, 70);
+  // White rectangular sign
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(510, 195, 56, 52);
+  // Black border
+  ctx.strokeStyle = "#202020";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(510, 195, 56, 52);
+  // Text
+  ctx.fillStyle = "#111111";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 9px Arial";
+  ctx.fillText("NO FROGS", 538, 207);
+  ctx.fillText("ALLOWED", 538, 217);
+  drawFrog(538, 235, scale=0.5);
+  // Red NO / prohibition symbol over frog
+  ctx.strokeStyle = "#e00000";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  // Circle
+  ctx.beginPath();
+  ctx.arc(538, 235, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  // Diagonal slash
+  ctx.beginPath();
+  ctx.moveTo(531, 242);
+  ctx.lineTo(545, 228);
+  ctx.stroke();
+  ctx.restore();
 }
 function drawWaterEffects() {
   waterEffects.forEach(effect => {
