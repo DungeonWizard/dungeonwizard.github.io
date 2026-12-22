@@ -20,9 +20,15 @@ let score = 0;
 let level = 1;
 let gameOver = false;
 let won = false;
+let deathSplat = null;
 let lastTime = 0;
 let elapsed = 0;
 const waterEffects = [];
+const pedestrians = {
+  y: 13,
+  speed: 35,
+  items: [-30, 145, 320, 495]
+};
 const frog = { x: 7, y: 14, ride: null, hopFromX: 7, hopFromY: 14, hopProgress: 1, hopDuration: 0.18 };
 const homes = [1, 4, 7, 10, 13].map(x => ({ x, filled: false }));
 const lanes = [
@@ -64,6 +70,7 @@ function resetFrog() {
   frog.hopFromX = frog.x;
   frog.hopFromY = frog.y;
   frog.hopProgress = 1;
+  deathSplat = null;
 }
 function move(dx, dy) {
   if (gameOver || won) return;
@@ -102,10 +109,15 @@ function move(dx, dy) {
   }
   updateHUD();
 }
-function die() {
+function die(splat = false) {
   if (gameOver || won) return;
   beep(130, 0.3);
-  resetFrog();
+  if (splat) {
+    deathSplat = {
+      x: frog.x * SIZE + SIZE / 2,
+      y: frog.y * SIZE + SIZE / 2
+    };
+  }
   gameOver = true;
   updateHUD();
 }
@@ -129,6 +141,12 @@ function update(dt) {
   for (let i = waterEffects.length - 1; i >= 0; i--) {
     if (waterEffects[i].age >= waterEffects[i].duration) waterEffects.splice(i, 1);
   }
+  // A single, slow-moving pedestrian stream crosses the approach to the road.
+  pedestrians.items = pedestrians.items.map(x => {
+    let next = x + pedestrians.speed * dt;
+    if (next > 650) next = -70;
+    return next;
+  });
   lanes.forEach(lane => {
     const speed = lane.speed * (1 + (level - 1) * 0.08);
     lane.items = lane.items.map(x => {
@@ -156,6 +174,18 @@ function update(dt) {
       return;
     }
   }
+  // Pedestrians occupy one crossing lane immediately before the road.
+  if (frog.y === pedestrians.y) {
+    const frogLeft = frog.x * SIZE + 7;
+    const frogRight = frogLeft + 26;
+    const pedestrianHit = pedestrians.items.some(x =>
+      frogRight > x && frogLeft < x + 24
+    );
+    if (pedestrianHit) {
+      die();
+      return;
+    }
+  }
   // Collision detection with cars.
   if (frog.y >= 8 && frog.y <= 12) {
     const lane = lanes.find(l => l.y === frog.y);
@@ -164,14 +194,21 @@ function update(dt) {
     const hit = lane.items.some(x => {
       return frogRight > x && frogLeft < x + 65;
     });
-    if (hit) die();
+    if (hit) die(true);
   }
   updateHUD();
 }
 function drawBackground() {
-  // Safe starting area
+  // Safe starting area and pedestrian crossing.
   ctx.fillStyle = "#24452d";
-  ctx.fillRect(0, 520, 600, 80);
+  ctx.fillRect(0, 560, 600, 40);
+  ctx.fillStyle = "#777d79";
+  ctx.fillRect(0, 520, 600, 40);
+  ctx.fillStyle = "#d7d0b5";
+  for (let x = 0; x < 600; x += 48) {
+    ctx.fillRect(x, 522, 26, 3);
+    ctx.fillRect(x, 555, 26, 3);
+  }
   // Road
   ctx.fillStyle = "#353a40";
   ctx.fillRect(0, 320, 600, 200);
@@ -383,6 +420,29 @@ function drawTruck(x, y, color) {
   ctx.fillRect(x + 61, y + 19, 4, 3);
   ctx.restore();
 }
+function drawPedestrians() {
+  pedestrians.items.forEach((x, index) => {
+    const y = pedestrians.y * SIZE + 20;
+    const bob = Math.sin(elapsed * 5 + index * 1.7) * 1.5;
+    const colors = ["#d98b62", "#668fc2", "#d6b45d", "#a47bbd"];
+    ctx.save();
+    ctx.translate(x, y + bob);
+    // A small side-on walking person.
+    ctx.fillStyle = "#34302d";
+    ctx.fillRect(8, 12, 4, 8);
+    ctx.fillRect(15, 12, 4, 8);
+    ctx.fillStyle = colors[index % colors.length];
+    ctx.fillRect(6, -2, 15, 15);
+    ctx.fillStyle = "#e8b995";
+    ctx.beginPath();
+    ctx.arc(13, -8, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#34302d";
+    ctx.fillRect(8, 19, 5, 2);
+    ctx.fillRect(15, 19, 5, 2);
+    ctx.restore();
+  });
+}
 function drawObjects() {
   const carColors = [
     "#d93636", // Red
@@ -459,11 +519,16 @@ function drawWaterEffects() {
     ctx.restore();
   });
 }
+function drawSplat(cx, cy) {
+}
 function draw() {
   drawBackground();
+  drawPedestrians();
   drawObjects();
   drawWaterEffects();
-  if (!gameOver && !won) {
+  if (deathSplat) {
+    drawSplat(deathSplat.x, deathSplat.y);
+  } else if (!gameOver && !won) {
     const hop = frog.hopProgress;
     const visualX = frog.hopFromX + (frog.x - frog.hopFromX) * hop;
     const visualY = frog.hopFromY + (frog.y - frog.hopFromY) * hop;
@@ -500,8 +565,10 @@ function restart() {
   won = false;
   elapsed = 0;
   waterEffects.length = 0;
+  deathSplat = null;
   homes.forEach(h => h.filled = false);
   resetFrog();
+  pedestrians.items = [-30, 145, 320, 495];
   lanes.forEach((lane, i) => {
     lane.items = [
       [0, 200, 400],
