@@ -177,29 +177,28 @@ function drawBackground() {
   ctx.fillRect(0, 280, 600, 40);
   ctx.fillRect(0, 520, 600, 80);
   // Top bank
-  ctx.fillStyle = "#315d35";
+  ctx.fillStyle = "#164d77";
   ctx.fillRect(0, 0, 600, 80);
   // Lily pads
   homes.forEach(home => {
     const x = home.x * SIZE;
     ctx.fillStyle = "#183b2b";
-    ctx.fillRect(x, 0, SIZE, 40);
+    ctx.fillRect(x, 40, SIZE, 40);
     ctx.fillStyle = home.filled ? "#a8ed45" : "#638b40";
     ctx.beginPath();
-    ctx.arc(x + 20, 20, 16, 0, Math.PI * 2);
+    ctx.arc(x + 20, 60, 19, 0, Math.PI * 2);
     ctx.fill();
     if (home.filled) {
-      drawFrog(x + 20, 20, 0.7);
+      drawFrog(x + 20, 60, 0.7);
     } else {
       ctx.fillStyle = "#c3e875";
       ctx.beginPath();
-      ctx.arc(x + 20, 20, 4, 0, Math.PI * 2);
+      ctx.arc(x + 20, 60, 4, 0, Math.PI * 2);
       ctx.fill();
     }
   });
   // Lane boundaries
   ctx.fillStyle = "#76918a";
-  ctx.fillRect(0, 78, 600, 2);
   ctx.fillRect(0, 318, 600, 2);
 }
 function drawFrog(cx, cy, scale = 1) {
@@ -218,9 +217,80 @@ function drawFrog(cx, cy, scale = 1) {
   ctx.fillRect(6, -13, 4, 5);
   ctx.restore();
 }
+function drawCar(x, y, color) {
+  ctx.save();
+  // Tires
+  ctx.fillStyle = "#101214";
+  ctx.fillRect(x + 9, y + 21, 13, 10);
+  ctx.fillRect(x + 44, y + 21, 13, 10);
+  // Tire hubs
+  ctx.fillStyle = "#8a9297";
+  ctx.fillRect(x + 13, y + 24, 5, 4);
+  ctx.fillRect(x + 48, y + 24, 5, 4);
+  // Main car body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 9, 61, 19, 5);
+  ctx.fill();
+  // Lower body highlight
+  ctx.fillStyle = "rgba(255,255,255,0.2)";
+  ctx.fillRect(x + 7, y + 22, 51, 2);
+  // Roof
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x + 14, y + 3, 37, 19, 5);
+  ctx.fill();
+  // Windshield
+  ctx.fillStyle = "#9ccbd9";
+  ctx.beginPath();
+  ctx.moveTo(x + 18, y + 6);
+  ctx.lineTo(x + 30, y + 6);
+  ctx.lineTo(x + 30, y + 17);
+  ctx.lineTo(x + 13, y + 17);
+  ctx.closePath();
+  ctx.fill();
+  // Rear window
+  ctx.fillStyle = "#9ccbd9";
+  ctx.beginPath();
+  ctx.moveTo(x + 35, y + 6);
+  ctx.lineTo(x + 47, y + 6);
+  ctx.lineTo(x + 53, y + 17);
+  ctx.lineTo(x + 35, y + 17);
+  ctx.closePath();
+  ctx.fill();
+  // Window reflections
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.fillRect(x + 17, y + 8, 3, 6);
+  ctx.fillRect(x + 39, y + 8, 3, 5);
+  // Front headlights
+  ctx.fillStyle = "#fff4ad";
+  ctx.fillRect(x + 59, y + 12, 4, 5);
+  // Rear lights
+  ctx.fillStyle = "#e74747";
+  ctx.fillRect(x + 2, y + 12, 4, 5);
+  // Bumpers
+  ctx.fillStyle = "#aeb5b9";
+  ctx.fillRect(x, y + 18, 4, 3);
+  ctx.fillRect(x + 61, y + 18, 4, 3);
+  ctx.restore();
+}
 function drawObjects() {
-  lanes.forEach(lane => {
-    lane.items.forEach(x => {
+  const carColors = [
+    "#d93636", // Red
+    "#2867b2", // Blue
+    "#e8b52e", // Yellow
+    "#e87526", // Orange
+    "#358c50", // Green
+    "#884eaa", // Purple
+    "#eeeeee", // White
+    "#777f89", // Silver
+    "#252b35", // Black
+    "#e66b91", // Pink
+    "#36a6a0", // Teal
+    "#a65e38"  // Brown
+  ];
+  lanes.forEach((lane, laneIndex) => {
+    lane.items.forEach((x, itemIndex) => {
       const y = lane.y * SIZE + 5;
       if (lane.type === "log") {
         ctx.fillStyle = "#754522";
@@ -230,14 +300,10 @@ function drawObjects() {
           ctx.fillRect(x + j + 5, y + 5, 23, 18);
         }
       } else {
-        const colors = ["#e94c40", "#e7ba37", "#57a4cf"];
-        ctx.fillStyle = colors[lane.y % 3];
-        ctx.fillRect(x, y, 65, 29);
-        ctx.fillStyle = "#a8d9e8";
-        ctx.fillRect(x + 12, y + 4, 19, 10);
-        ctx.fillStyle = "#15191c";
-        ctx.fillRect(x + 8, y + 25, 12, 6);
-        ctx.fillRect(x + 47, y + 25, 12, 6);
+        // Different car colors for each vehicle
+        const colorIndex =
+          (laneIndex * 3 + itemIndex * 5) % carColors.length;
+        drawCar(x, y, carColors[colorIndex]);
       }
     });
   });
