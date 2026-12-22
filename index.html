@@ -22,6 +22,7 @@ let gameOver = false;
 let won = false;
 let lastTime = 0;
 let elapsed = 0;
+const waterEffects = [];
 const frog = { x: 7, y: 14, ride: null, hopFromX: 7, hopFromY: 14, hopProgress: 1, hopDuration: 0.18 };
 const homes = [1, 4, 7, 10, 13].map(x => ({ x, filled: false }));
 const lanes = [
@@ -115,7 +116,19 @@ function updateHUD() {
 function update(dt) {
   if (gameOver || won) return;
   elapsed += dt;
+  const previousHopProgress = frog.hopProgress;
   frog.hopProgress = Math.min(1, frog.hopProgress + dt / frog.hopDuration);
+  if (previousHopProgress < 1 && frog.hopProgress >= 1 &&
+      frog.hopFromY !== frog.y && frog.y >= 1 && frog.y <= 6) {
+    waterEffects.push({
+      x: frog.x * SIZE + SIZE / 2, y: frog.y * SIZE + SIZE / 2 + 8,
+      age: 0, duration: 0.48, strength: frog.y === 1 ? 1.15 : 1
+    });
+  }
+  waterEffects.forEach(effect => effect.age += dt);
+  for (let i = waterEffects.length - 1; i >= 0; i--) {
+    if (waterEffects[i].age >= waterEffects[i].duration) waterEffects.splice(i, 1);
+  }
   lanes.forEach(lane => {
     const speed = lane.speed * (1 + (level - 1) * 0.08);
     lane.items = lane.items.map(x => {
@@ -186,16 +199,27 @@ function drawBackground() {
   // Top bank
   ctx.fillStyle = "#164d77";
   ctx.fillRect(0, 0, 600, 80);
-  // Lily pads
-  homes.forEach(home => {
+  // Lily pads gently bob and rock on the water.
+  homes.forEach((home, index) => {
     const x = home.x * SIZE;
+    const bob = Math.sin(elapsed * 2.1 + index * 1.35) * 2;
+    const wobble = Math.sin(elapsed * 1.7 + index) * 0.035;
+    ctx.save();
+    ctx.translate(x + 20, 60 + bob);
+    ctx.rotate(wobble);
     ctx.fillStyle = home.filled ? "#a8ed45" : "#638b40";
     ctx.beginPath();
-    ctx.arc(x + 20, 60, 18, 0, Math.PI * 2);
+    ctx.arc(0, 0, 18, 0.25, Math.PI * 2 - 0.25);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
     ctx.fill();
-    if (home.filled) {
-      drawFrog(x + 20, 60, 0.7);
-	}
+    ctx.strokeStyle = "rgba(190, 230, 130, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-2, -2, 13, 0.65, 2.45);
+    ctx.stroke();
+    ctx.restore();
+    if (home.filled) drawFrog(x + 20, 60 + bob, 0.7);
   });
   // Lane boundaries
   ctx.fillStyle = "#76918a";
@@ -378,9 +402,12 @@ function drawObjects() {
     lane.items.forEach((x, itemIndex) => {
       const y = lane.y * SIZE + 5;
       if (lane.type === "log") {
-		const logWidth = laneLengths[lane.y];
-		const logHeight = 28;
-		// Main wood body
+        const logWidth = laneLengths[lane.y];
+        const logHeight = 28;
+        const bob = Math.sin(elapsed * 2.4 + laneIndex * 1.1 + itemIndex * 1.7) * 2.1;
+        ctx.save();
+        ctx.translate(0, bob);
+        // Main wood body
 		ctx.fillStyle = "#80502d";
 		ctx.fillRect(x, y, logWidth, logHeight);
 		// Natural color variation
@@ -392,6 +419,7 @@ function drawObjects() {
 		// Subtle highlight
 		ctx.fillStyle = "rgba(220, 168, 105, 0.25)";
 		ctx.fillRect(x + 3, y + 4, logWidth - 6, 2);
+        ctx.restore();
       } else if (lane.type == "car") {
         // Different car colors for each vehicle
         const colorIndex = (laneIndex * 3 + itemIndex * 5) % carColors.length;
@@ -404,9 +432,37 @@ function drawObjects() {
     });
   });
 }
+function drawWaterEffects() {
+  waterEffects.forEach(effect => {
+    const progress = effect.age / effect.duration;
+    const fade = 1 - progress;
+    const spread = 5 + progress * 19 * effect.strength;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.75;
+    ctx.strokeStyle = "#a9e9f2";
+    ctx.lineWidth = 1.5 * fade + 0.3;
+    [0, 1].forEach(ring => {
+      const radius = spread * (ring === 0 ? 0.72 : 1);
+      ctx.beginPath();
+      ctx.ellipse(effect.x, effect.y, radius, radius * 0.32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    if (progress < 0.48) {
+      const rise = progress * 18;
+      ctx.fillStyle = "#c4f5fa";
+      [-1, 1].forEach(side => {
+        ctx.beginPath();
+        ctx.arc(effect.x + side * (5 + progress * 8), effect.y - rise, 1.5 * fade, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+  });
+}
 function draw() {
   drawBackground();
   drawObjects();
+  drawWaterEffects();
   if (!gameOver && !won) {
     const hop = frog.hopProgress;
     const visualX = frog.hopFromX + (frog.x - frog.hopFromX) * hop;
@@ -443,6 +499,7 @@ function restart() {
   gameOver = false;
   won = false;
   elapsed = 0;
+  waterEffects.length = 0;
   homes.forEach(h => h.filled = false);
   resetFrog();
   lanes.forEach((lane, i) => {
