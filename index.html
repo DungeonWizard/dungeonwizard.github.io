@@ -2,95 +2,14 @@
 <title>Frogger</title><link rel="icon" type="image/x-icon" href="frogger.ico">
 <style>
 * { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #101820;
-  color: #e8f5d0;
-  font-family: monospace;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 100vh;
-  padding: 20px 10px;
-}
-h1 {
-  color: #a8ed45;
-  font-size: 36px;
-  letter-spacing: 7px;
-  margin: 5px 0;
-  text-shadow: 3px 3px #315b20;
-}
-.subtitle {
-  color: #94a6a0;
-  margin-bottom: 15px;
-  font-size: 12px;
-}
-.hud {
-  width: min(600px, 96vw);
-  display: flex;
-  justify-content: space-between;
-  padding: 12px;
-  background: #202d35;
-  border: 2px solid #53666a;
-  font-size: 14px;
-  margin-bottom: 8px;
-}
+body { margin: 0; background: #101820; color: #e8f5d0; font-family: monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 10px; }
+.hud { width: min(600px, 96vw); display: flex; justify-content: space-between; padding: 5px; background: #202d35; border: 2px solid #53666a; font-size: 14px; margin-bottom: 2px; }
 .hud span { color: #a8ed45; }
-canvas {
-  width: min(600px, 96vw);
-  height: auto;
-  border: 4px solid #53666a;
-  background: #17252b;
-  image-rendering: pixelated;
-  touch-action: none;
-}
-.message {
-  margin: 12px;
-  min-height: 20px;
-  color: #f5d66b;
-  text-align: center;
-  font-size: 13px;
-}
-.controls {
-  display: grid;
-  grid-template-columns: repeat(3, 55px);
-  gap: 5px;
-  margin: 5px 0 15px;
-}
-.controls button, .restart {
-  background: #344b3b;
-  color: #c6ff8b;
-  border: 2px solid #668b4b;
-  border-radius: 5px;
-  font-size: 22px;
-  padding: 10px;
-  cursor: pointer;
-}
-.controls button:active, .restart:active {
-  background: #668b4b;
-}
-.controls .empty { visibility: hidden; }
-.restart {
-  font-family: monospace;
-  font-size: 13px;
-  padding: 10px 20px;
-}
-.instructions {
-  color: #899b94;
-  font-size: 11px;
-  text-align: center;
-  line-height: 1.8;
-}
-</style>
-</head>
-<body>
-<h1>FROGGER</h1>
-<div class="hud">
-  <div>SCORE: <span id="score">00000</span></div>
-  <div>LEVEL: <span id="level">1</span></div>
-</div>
+canvas { width: min(600px, 96vw); height: auto; border: 4px solid #53666a; background: #17252b; image-rendering: pixelated; touch-action: none; }
+.instructions { color: #899b94; font-size: 11px; text-align: center; line-height: 1.8; }
+</style></head><body>
+<div class="hud"><div>SCORE: <span id="score">00000</span></div><div>LEVEL: <span id="level">1</span></div></div>
 <canvas id="game" width="600" height="600"></canvas>
-<div class="message" id="message"></div>
 <script>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -103,14 +22,8 @@ let gameOver = false;
 let won = false;
 let lastTime = 0;
 let elapsed = 0;
-const frog = {
-  x: 7,
-  y: 14,
-  ride: null
-};
-const homes = [1, 4, 7, 10, 13].map(x => ({
-  x, filled: false
-}));
+const frog = { x: 7, y: 14, ride: null };
+const homes = [1, 4, 7, 10, 13].map(x => ({ x, filled: false }));
 const lanes = [
   { y: 2, type: "log", speed: 65, items: [0, 200, 400] },
   { y: 3, type: "log", speed: -85, items: [50, 280, 510] },
@@ -123,9 +36,7 @@ const lanes = [
   { y: 11, type: "car", speed: -150, items: [100, 390] },
   { y: 12, type: "car", speed: 180, items: [0, 210, 420] }
 ];
-const laneLengths = {
-  2: 160, 3: 180, 4: 190, 5: 220, 6: 160
-};
+const laneLengths = { 2: 160, 3: 180, 4: 190, 5: 220, 6: 160 };
 let soundOn = true;
 let audio;
 function beep(freq = 440, duration = 0.07) {
@@ -189,7 +100,6 @@ function die() {
   beep(130, 0.3);
   resetFrog();
   gameOver = true;
-  document.getElementById("message").textContent = "GAME OVER! PRESS SPACE TO TRY AGAIN.";
   updateHUD();
 }
 function updateHUD() {
@@ -382,8 +292,6 @@ function restart() {
       [0, 210, 420]
     ][i];
   });
-  document.getElementById("message").textContent =
-    "CROSS THE ROAD!";
   updateHUD();
 }
 document.addEventListener("keydown", e => {
@@ -405,6 +313,4 @@ document.addEventListener("keydown", e => {
 });
 updateHUD();
 requestAnimationFrame(loop);
-</script>
-</body>
-</html>
+</script></body></html>
