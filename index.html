@@ -45,11 +45,11 @@ const lanes = [
   { y: 4, type: "log", speed: 75, items: [0, 240, 480] },
   { y: 5, type: "log", speed: -95, items: [60, 310] },
   { y: 6, type: "log", speed: 70, items: [0, 200, 400] },
-  { y: 8, type: "car", speed: 130, items: [0, 230, 460] },
-  { y: 9, type: "car", speed: 170, items: [80, 350] },
+  { y: 8, type: "truck", speed: -130, items: [0, 230, 460] },
+  { y: 9, type: "truck", speed: -170, items: [80, 350] },
   { y: 10, type: "", speed: 110, items: [] },
-  { y: 11, type: "truck", speed: -150, items: [100, 390] },
-  { y: 12, type: "truck", speed: -180, items: [0, 210, 420] }
+  { y: 11, type: "car", speed: 150, items: [100, 390] },
+  { y: 12, type: "car", speed: 180, items: [0, 210, 420] }
 ];
 const laneLengths = { 2: 160, 3: 180, 4: 190, 5: 220, 6: 160 };
 let soundOn = true;
@@ -268,28 +268,69 @@ function drawBackground() {
       ctx.moveTo(x, y + 5);
       ctx.lineTo(x + 5, y);
       ctx.stroke();
-      // Flowers
-      if (i % 4 === 0) {
-        const colours = ["#f4d76b", "#f5a6c5", "#eee8dc", "#c7a3ed"];
-        const colour = colours[i % colours.length];
-        ctx.fillStyle = colour;
-        for (let p = 0; p < 5; p++) {
-          const angle = p * Math.PI * 2 / 5;
-          ctx.beginPath();
-          ctx.arc(
-            x + Math.cos(angle) * 3,
-            y - 5 + Math.sin(angle) * 3,
-            2,
-            0,
-            Math.PI * 2
-          );
-          ctx.fill();
-        }
-        ctx.fillStyle = "#e6b94e";
-        ctx.beginPath();
-        ctx.arc(x, y - 5, 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
+	  // Flowers
+	  if (i % 4 === 0) {
+		  const flowerColours = [
+			"#f4d76b", // Golden yellow
+			"#f5a6c5", // Pink
+			"#eee8dc", // Cream
+			"#c7a3ed", // Lavender
+			"#ff7f7f", // Coral
+			"#ffad5a", // Orange
+			"#e85d9e", // Deep pink
+			"#8ecae6", // Sky blue
+			"#b5a0e8", // Violet
+			"#f9c6d0", // Blush
+			"#ffffff", // White
+			"#d9a441", // Gold
+			"#e6a8d7", // Orchid
+			"#f08060"  // Salmon
+		  ];
+		  const centerColours = [
+			"#e6b94e",
+			"#8b542f",
+			"#5c4935",
+			"#f5a623",
+			"#d17b32"
+		  ];
+		  // Deterministic variation for each flower
+		  const seed = i * 127.1;
+		  const variation = (n) => {
+			const value = Math.sin(seed + n * 78.233) * 43758.5453;
+			return value - Math.floor(value);
+		  };
+		  const colour = flowerColours[
+			Math.floor(variation(1) * flowerColours.length)
+		  ];
+		  const centerColour = centerColours[
+			Math.floor(variation(2) * centerColours.length)
+		  ];
+		  const petalCount = 4 + Math.floor(variation(3) * 6);
+		  const petalSize = 1.5 + variation(4) * 2;
+		  const petalDistance = 2 + variation(5) * 2;
+		  const flowerSize = 0.8 + variation(6) * 0.7;
+		  const flowerY = y - 5;
+		  ctx.fillStyle = colour;
+		  for (let p = 0; p < petalCount; p++) {
+			const angle = p * Math.PI * 2 / petalCount;
+			const px = x + Math.cos(angle) * petalDistance;
+			const py = flowerY + Math.sin(angle) * petalDistance;
+			ctx.beginPath();
+			ctx.arc(
+			  px,
+			  py,
+			  petalSize * flowerSize,
+			  0,
+			  Math.PI * 2
+			);
+			ctx.fill();
+		  }
+		  // Flower center
+		  ctx.fillStyle = centerColour;
+		  ctx.beginPath();
+		  ctx.arc(x, flowerY, 1.5 + variation(7), 0, Math.PI * 2);
+		  ctx.fill();
+	  }
       // Occasional little stones
       if (i % 9 === 0) {
         ctx.fillStyle = "#89918a";
