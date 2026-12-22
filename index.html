@@ -3,9 +3,9 @@
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; background: #101820; color: #e8f5d0; font-family: monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 10px; }
-.hud { width: min(600px, 96vw); display: flex; justify-content: space-between; padding: 5px; background: #202d35; border: 2px solid #53666a; font-size: 14px; margin-bottom: 2px; }
+.hud { width: min(600px, 96vw); display: flex; justify-content: space-between; padding: 5px; background: #202d35; border: 2px solid #53666a; font-size: 14px; }
 .hud span { color: #a8ed45; }
-canvas { width: min(600px, 96vw); height: auto; border: 4px solid #53666a; background: #17252b; image-rendering: pixelated; touch-action: none; }
+canvas { width: min(600px, 96vw); height: auto; border: 2px solid #53666a; background: #17252b; image-rendering: pixelated; touch-action: none; }
 .instructions { color: #899b94; font-size: 11px; text-align: center; line-height: 1.8; }
 </style></head><body>
 <div class="hud"><div>SCORE: <span id="score">00000</span></div><div>LEVEL: <span id="level">1</span></div></div>
@@ -31,9 +31,9 @@ const lanes = [
   { y: 5, type: "log", speed: -95, items: [60, 310] },
   { y: 6, type: "log", speed: 70, items: [0, 200, 400] },
   { y: 8, type: "car", speed: 130, items: [0, 230, 460] },
-  { y: 9, type: "car", speed: -170, items: [80, 350] },
+  { y: 9, type: "truck", speed: -170, items: [80, 350] },
   { y: 10, type: "car", speed: 110, items: [20, 260, 500] },
-  { y: 11, type: "car", speed: -150, items: [100, 390] },
+  { y: 11, type: "truck", speed: -150, items: [100, 390] },
   { y: 12, type: "car", speed: 180, items: [0, 210, 420] }
 ];
 const laneLengths = { 2: 160, 3: 180, 4: 190, 5: 220, 6: 160 };
@@ -182,20 +182,13 @@ function drawBackground() {
   // Lily pads
   homes.forEach(home => {
     const x = home.x * SIZE;
-    ctx.fillStyle = "#183b2b";
-    ctx.fillRect(x, 40, SIZE, 40);
     ctx.fillStyle = home.filled ? "#a8ed45" : "#638b40";
     ctx.beginPath();
-    ctx.arc(x + 20, 60, 19, 0, Math.PI * 2);
+    ctx.arc(x + 20, 60, 18, 0, Math.PI * 2);
     ctx.fill();
     if (home.filled) {
       drawFrog(x + 20, 60, 0.7);
-    } else {
-      ctx.fillStyle = "#c3e875";
-      ctx.beginPath();
-      ctx.arc(x + 20, 60, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+	}
   });
   // Lane boundaries
   ctx.fillStyle = "#76918a";
@@ -274,6 +267,72 @@ function drawCar(x, y, color) {
   ctx.fillRect(x + 61, y + 18, 4, 3);
   ctx.restore();
 }
+function drawTruck(x, y, color) {
+  ctx.save();
+  // Tires
+  ctx.fillStyle = "#101214";
+  ctx.fillRect(x + 8, y + 21, 13, 10);
+  ctx.fillRect(x + 44, y + 21, 13, 10);
+  // Tire hubs
+  ctx.fillStyle = "#8a9297";
+  ctx.fillRect(x + 12, y + 24, 5, 4);
+  ctx.fillRect(x + 48, y + 24, 5, 4);
+  // Main truck body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 12, 61, 16, 3);
+  ctx.fill();
+  // Lower body highlight
+  ctx.fillStyle = "rgba(255,255,255,0.2)";
+  ctx.fillRect(x + 7, y + 23, 51, 2);
+  // Truck bed (rear/right side)
+  ctx.fillStyle = color;
+  ctx.fillRect(x + 34, y + 5, 25, 8);
+  // Bed interior
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fillRect(x + 37, y + 7, 19, 4);
+  // Bed top rail
+  ctx.fillStyle = color;
+  ctx.fillRect(x + 34, y + 4, 26, 3);
+  // Cab roof
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x + 7, y + 3, 29, 19, 4);
+  ctx.fill();
+  // Front windshield (left-facing)
+  ctx.fillStyle = "#9ccbd9";
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y + 6);
+  ctx.lineTo(x + 20, y + 6);
+  ctx.lineTo(x + 20, y + 18);
+  ctx.lineTo(x + 5, y + 18);
+  ctx.closePath();
+  ctx.fill();
+  // Rear cab window
+  ctx.fillStyle = "#9ccbd9";
+  ctx.beginPath();
+  ctx.moveTo(x + 23, y + 6);
+  ctx.lineTo(x + 32, y + 6);
+  ctx.lineTo(x + 32, y + 18);
+  ctx.lineTo(x + 23, y + 18);
+  ctx.closePath();
+  ctx.fill();
+  // Window reflections
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.fillRect(x + 9, y + 8, 3, 6);
+  ctx.fillRect(x + 25, y + 8, 3, 5);
+  // Front headlights (left)
+  ctx.fillStyle = "#fff4ad";
+  ctx.fillRect(x + 2, y + 14, 4, 5);
+  // Rear lights (right)
+  ctx.fillStyle = "#e74747";
+  ctx.fillRect(x + 59, y + 14, 4, 5);
+  // Bumpers
+  ctx.fillStyle = "#aeb5b9";
+  ctx.fillRect(x, y + 19, 4, 3);
+  ctx.fillRect(x + 61, y + 19, 4, 3);
+  ctx.restore();
+}
 function drawObjects() {
   const carColors = [
     "#d93636", // Red
@@ -293,17 +352,28 @@ function drawObjects() {
     lane.items.forEach((x, itemIndex) => {
       const y = lane.y * SIZE + 5;
       if (lane.type === "log") {
-        ctx.fillStyle = "#754522";
-        ctx.fillRect(x, y, laneLengths[lane.y], 28);
-        ctx.fillStyle = "#ad7940";
-        for (let j = 0; j < laneLengths[lane.y]; j += 35) {
-          ctx.fillRect(x + j + 5, y + 5, 23, 18);
-        }
-      } else {
+		const logWidth = laneLengths[lane.y];
+		const logHeight = 28;
+		// Main wood body
+		ctx.fillStyle = "#80502d";
+		ctx.fillRect(x, y, logWidth, logHeight);
+		// Natural color variation
+		ctx.fillStyle = "#986337";
+		ctx.fillRect(x + 2, y + 3, logWidth - 4, logHeight - 6);
+		ctx.fillStyle = "#704322";
+		ctx.fillRect(x, y, logWidth, 3);
+		ctx.fillRect(x, y + logHeight - 3, logWidth, 3);
+		// Subtle highlight
+		ctx.fillStyle = "rgba(220, 168, 105, 0.25)";
+		ctx.fillRect(x + 3, y + 4, logWidth - 6, 2);
+      } else if (lane.type == "car") {
         // Different car colors for each vehicle
-        const colorIndex =
-          (laneIndex * 3 + itemIndex * 5) % carColors.length;
+        const colorIndex = (laneIndex * 3 + itemIndex * 5) % carColors.length;
         drawCar(x, y, carColors[colorIndex]);
+      } else if (lane.type == "truck") {
+        // Different car colors for each vehicle
+        const colorIndex = (laneIndex * 3 + itemIndex * 5) % carColors.length;
+        drawTruck(x, y, carColors[colorIndex]);
       }
     });
   });
