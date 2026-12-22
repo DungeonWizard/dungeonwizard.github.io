@@ -24,6 +24,14 @@ let deathSplat = null;
 let lastTime = 0;
 let elapsed = 0;
 const waterEffects = [];
+const pedestrianNamePool = [
+  "Alex","Amanda","Amy","Avery","Bailey","Barbara","Brian","Cameron","Casey","Charlie","Dan","Daniel","Drew","Eddie","Finley","Garrett","George","Howard","Hugh","Jamie","Jordan","Morgan","Olivia","Parker","Paul","Pauline","Pete","Peter","Quinn","Reese","Riley","Rob","Robert","Robin","Sam","Skyler","Taylor","Victor","Wanda","Xavier","Yolanda","Zac","Zach","Zachary","Zak","Zoey",
+];
+// Assign each pedestrian a name once, so it stays with that pedestrian
+// as they move across the screen and wrap around.
+const pedestrianNames = [...pedestrianNamePool]
+  .sort(() => Math.random() - 0.5)
+  .slice(0, 4);
 const pedestrians = {
   y: 13,
   speed: 35,
@@ -424,7 +432,21 @@ function drawPedestrians() {
   pedestrians.items.forEach((x, index) => {
     const y = pedestrians.y * SIZE + 20;
     const bob = Math.sin(elapsed * 5 + index * 1.7) * 1.5;
-    const colors = ["#d98b62", "#668fc2", "#d6b45d", "#a47bbd"];
+    const tagFloat = Math.sin(elapsed * 2.8 + index * 1.9) * 3;
+    const colors = [
+		"#d93636", // Red
+		"#2867b2", // Blue
+		"#e8b52e", // Yellow
+		"#e87526", // Orange
+		"#358c50", // Green
+		"#884eaa", // Purple
+		"#eeeeee", // White
+		"#777f89", // Silver
+		"#252b35", // Black
+		"#e66b91", // Pink
+		"#36a6a0", // Teal
+		"#a65e38"  // Brown
+	];
     ctx.save();
     ctx.translate(x, y + bob);
     // A small side-on walking person.
@@ -441,6 +463,8 @@ function drawPedestrians() {
     ctx.fillRect(8, 19, 5, 2);
     ctx.fillRect(15, 19, 5, 2);
     ctx.restore();
+    // The tag follows this pedestrian and gently floats above their head.
+    // drawNametag(x + 13, y + bob + tagFloat, pedestrianNames[index]);
   });
 }
 function drawObjects() {
@@ -521,11 +545,36 @@ function drawWaterEffects() {
 }
 function drawSplat(cx, cy) {
 }
+function drawNametag(x, y, name) {
+  ctx.save();
+  ctx.font = "bold 10px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const paddingX = 6;
+  const paddingY = 4;
+  const width = ctx.measureText(name).width + paddingX * 2;
+  const height = 17;
+  // Position above pedestrian's head
+  const tagY = y - 27;
+  // Dark rounded background
+  ctx.fillStyle = "rgba(10, 20, 16, 0.8)";
+  ctx.beginPath();
+  ctx.roundRect(x - width / 2, tagY - height / 2, width, height, 4);
+  ctx.fill();
+  // Subtle green border
+  ctx.strokeStyle = "rgba(118, 216, 60, 0.65)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // Name text
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(name, x, tagY);
+  ctx.restore();
+}
 function draw() {
   drawBackground();
-  drawPedestrians();
   drawObjects();
   drawWaterEffects();
+  drawPedestrians();
   if (deathSplat) {
     drawSplat(deathSplat.x, deathSplat.y);
   } else if (!gameOver && !won) {
