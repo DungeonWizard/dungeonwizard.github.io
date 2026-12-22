@@ -1,0 +1,410 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frogger</title><link rel="icon" type="image/x-icon" href="frogger.ico">
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101820;
+  color: #e8f5d0;
+  font-family: monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px 10px;
+}
+h1 {
+  color: #a8ed45;
+  font-size: 36px;
+  letter-spacing: 7px;
+  margin: 5px 0;
+  text-shadow: 3px 3px #315b20;
+}
+.subtitle {
+  color: #94a6a0;
+  margin-bottom: 15px;
+  font-size: 12px;
+}
+.hud {
+  width: min(600px, 96vw);
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  background: #202d35;
+  border: 2px solid #53666a;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.hud span { color: #a8ed45; }
+canvas {
+  width: min(600px, 96vw);
+  height: auto;
+  border: 4px solid #53666a;
+  background: #17252b;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+.message {
+  margin: 12px;
+  min-height: 20px;
+  color: #f5d66b;
+  text-align: center;
+  font-size: 13px;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, 55px);
+  gap: 5px;
+  margin: 5px 0 15px;
+}
+.controls button, .restart {
+  background: #344b3b;
+  color: #c6ff8b;
+  border: 2px solid #668b4b;
+  border-radius: 5px;
+  font-size: 22px;
+  padding: 10px;
+  cursor: pointer;
+}
+.controls button:active, .restart:active {
+  background: #668b4b;
+}
+.controls .empty { visibility: hidden; }
+.restart {
+  font-family: monospace;
+  font-size: 13px;
+  padding: 10px 20px;
+}
+.instructions {
+  color: #899b94;
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.8;
+}
+</style>
+</head>
+<body>
+<h1>FROGGER</h1>
+<div class="hud">
+  <div>SCORE: <span id="score">00000</span></div>
+  <div>LEVEL: <span id="level">1</span></div>
+</div>
+<canvas id="game" width="600" height="600"></canvas>
+<div class="message" id="message"></div>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const SIZE = 40;
+const COLS = 15;
+const ROWS = 15;
+let score = 0;
+let level = 1;
+let gameOver = false;
+let won = false;
+let lastTime = 0;
+let elapsed = 0;
+const frog = {
+  x: 7,
+  y: 14,
+  ride: null
+};
+const homes = [1, 4, 7, 10, 13].map(x => ({
+  x, filled: false
+}));
+const lanes = [
+  { y: 2, type: "log", speed: 65, items: [0, 200, 400] },
+  { y: 3, type: "log", speed: -85, items: [50, 280, 510] },
+  { y: 4, type: "log", speed: 75, items: [0, 240, 480] },
+  { y: 5, type: "log", speed: -95, items: [60, 310] },
+  { y: 6, type: "log", speed: 70, items: [0, 200, 400] },
+  { y: 8, type: "car", speed: 130, items: [0, 230, 460] },
+  { y: 9, type: "car", speed: -170, items: [80, 350] },
+  { y: 10, type: "car", speed: 110, items: [20, 260, 500] },
+  { y: 11, type: "car", speed: -150, items: [100, 390] },
+  { y: 12, type: "car", speed: 180, items: [0, 210, 420] }
+];
+const laneLengths = {
+  2: 160, 3: 180, 4: 190, 5: 220, 6: 160
+};
+let soundOn = true;
+let audio;
+function beep(freq = 440, duration = 0.07) {
+  if (!soundOn) return;
+  try {
+    audio ||= new AudioContext();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.frequency.value = freq;
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    gain.gain.value = 0.06;
+    oscillator.start();
+    gain.gain.exponentialRampToValueAtTime(
+      0.001, audio.currentTime + duration
+    );
+    oscillator.stop(audio.currentTime + duration);
+  } catch(e) {}
+}
+function resetFrog() {
+  frog.x = 7;
+  frog.y = 14;
+  frog.ride = null;
+}
+function move(dx, dy) {
+  if (gameOver || won) return;
+  const nx = frog.x + dx;
+  const ny = frog.y + dy;
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS)
+    return;
+  beep(550);
+  frog.x = nx;
+  frog.y = ny;
+  frog.ride = null;
+  if (frog.y === 1) {
+	frog.x = Math.round(frog.x);
+    const home = homes.find(h =>
+      !h.filled && h.x === frog.x
+    );
+    if (home) {
+      home.filled = true;
+      score += 100;
+      beep(880, 0.2);
+      if (homes.every(h => h.filled)) {
+        won = true;
+        score += 500;
+        document.getElementById("message").textContent =
+          "★ YOU WIN! ★";
+      } else {
+        level++;
+        resetFrog();
+      }
+    } else {
+      die();
+    }
+  }
+  updateHUD();
+}
+function die() {
+  if (gameOver || won) return;
+  beep(130, 0.3);
+  resetFrog();
+  gameOver = true;
+  document.getElementById("message").textContent = "GAME OVER! PRESS SPACE TO TRY AGAIN.";
+  updateHUD();
+}
+function updateHUD() {
+  document.getElementById("score").textContent = String(score);
+  document.getElementById("level").textContent = level;
+}
+function update(dt) {
+  if (gameOver || won) return;
+  elapsed += dt;
+  lanes.forEach(lane => {
+    const speed = lane.speed * (1 + (level - 1) * 0.08);
+    lane.items = lane.items.map(x => {
+      let next = x + speed * dt;
+      if (next > 660) next = -200;
+      if (next < -240) next = 660;
+      return next;
+    });
+  });
+  // Carry frog along with a floating log.
+  if (frog.y >= 2 && frog.y <= 6) {
+    const lane = lanes.find(l => l.y === frog.y);
+    const frogCenter = frog.x * SIZE + SIZE / 2;
+    const logIndex = lane.items.findIndex(x =>
+      frogCenter >= x && frogCenter <= x + laneLengths[lane.y]
+    );
+    if (logIndex === -1) {
+      die();
+      return;
+    }
+    frog.x += lane.speed * (1 + (level - 1) * 0.08)
+      * dt / SIZE;
+    if (frog.x < 0 || frog.x >= COLS) {
+      die();
+      return;
+    }
+  }
+  // Collision detection with cars.
+  if (frog.y >= 8 && frog.y <= 12) {
+    const lane = lanes.find(l => l.y === frog.y);
+    const frogLeft = frog.x * SIZE + 7;
+    const frogRight = frogLeft + 26;
+    const hit = lane.items.some(x => {
+      return frogRight > x && frogLeft < x + 65;
+    });
+    if (hit) die();
+  }
+  updateHUD();
+}
+function drawBackground() {
+  // Safe starting area
+  ctx.fillStyle = "#24452d";
+  ctx.fillRect(0, 520, 600, 80);
+  // Road
+  ctx.fillStyle = "#353a40";
+  ctx.fillRect(0, 320, 600, 200);
+  // Road markings
+  ctx.fillStyle = "#b7a85c";
+  for (let y of [360, 400, 440, 480]) {
+    for (let x = 0; x < 600; x += 70) {
+      ctx.fillRect(x, y, 35, 3);
+    }
+  }
+  // River
+  ctx.fillStyle = "#164d77";
+  ctx.fillRect(0, 80, 600, 240);
+  // Water details
+  ctx.fillStyle = "#24658b";
+  for (let i = 0; i < 25; i++) {
+    const x = (i * 97 + elapsed * 18) % 600;
+    const y = 95 + (i * 37) % 215;
+    ctx.fillRect(x, y, 15, 2);
+  }
+  // Median strips
+  ctx.fillStyle = "#315d35";
+  ctx.fillRect(0, 280, 600, 40);
+  ctx.fillRect(0, 520, 600, 80);
+  // Top bank
+  ctx.fillStyle = "#315d35";
+  ctx.fillRect(0, 0, 600, 80);
+  // Lily pads
+  homes.forEach(home => {
+    const x = home.x * SIZE;
+    ctx.fillStyle = "#183b2b";
+    ctx.fillRect(x, 0, SIZE, 40);
+    ctx.fillStyle = home.filled ? "#a8ed45" : "#638b40";
+    ctx.beginPath();
+    ctx.arc(x + 20, 20, 16, 0, Math.PI * 2);
+    ctx.fill();
+    if (home.filled) {
+      drawFrog(x + 20, 20, 0.7);
+    } else {
+      ctx.fillStyle = "#c3e875";
+      ctx.beginPath();
+      ctx.arc(x + 20, 20, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  // Lane boundaries
+  ctx.fillStyle = "#76918a";
+  ctx.fillRect(0, 78, 600, 2);
+  ctx.fillRect(0, 318, 600, 2);
+}
+function drawFrog(cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#76d83c";
+  ctx.fillRect(-12, -10, 24, 22);
+  ctx.fillRect(-17, -5, 7, 12);
+  ctx.fillRect(10, -5, 7, 12);
+  ctx.fillStyle = "#a5f35a";
+  ctx.fillRect(-12, -16, 10, 10);
+  ctx.fillRect(3, -16, 10, 10);
+  ctx.fillStyle = "#10221a";
+  ctx.fillRect(-9, -13, 4, 5);
+  ctx.fillRect(6, -13, 4, 5);
+  ctx.restore();
+}
+function drawObjects() {
+  lanes.forEach(lane => {
+    lane.items.forEach(x => {
+      const y = lane.y * SIZE + 5;
+      if (lane.type === "log") {
+        ctx.fillStyle = "#754522";
+        ctx.fillRect(x, y, laneLengths[lane.y], 28);
+        ctx.fillStyle = "#ad7940";
+        for (let j = 0; j < laneLengths[lane.y]; j += 35) {
+          ctx.fillRect(x + j + 5, y + 5, 23, 18);
+        }
+      } else {
+        const colors = ["#e94c40", "#e7ba37", "#57a4cf"];
+        ctx.fillStyle = colors[lane.y % 3];
+        ctx.fillRect(x, y, 65, 29);
+        ctx.fillStyle = "#a8d9e8";
+        ctx.fillRect(x + 12, y + 4, 19, 10);
+        ctx.fillStyle = "#15191c";
+        ctx.fillRect(x + 8, y + 25, 12, 6);
+        ctx.fillRect(x + 47, y + 25, 12, 6);
+      }
+    });
+  });
+}
+function draw() {
+  drawBackground();
+  drawObjects();
+  if (!gameOver && !won) {
+    drawFrog(
+      frog.x * SIZE + SIZE / 2,
+      frog.y * SIZE + SIZE / 2
+    );
+  }
+  if (gameOver || won) {
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(0, 0, 600, 600);
+    ctx.fillStyle = "#a8ed45";
+    ctx.font = "bold 35px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(won ? "YOU WIN!" : "GAME OVER", 300, 290);
+    ctx.font = "16px monospace";
+    ctx.fillStyle = "white";
+    ctx.fillText("PRESS SPACE", 300, 330);
+  }
+}
+function loop(timestamp) {
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+function restart() {
+  score = 0;
+  level = 1;
+  gameOver = false;
+  won = false;
+  elapsed = 0;
+  homes.forEach(h => h.filled = false);
+  resetFrog();
+  lanes.forEach((lane, i) => {
+    lane.items = [
+      [0, 200, 400],
+      [50, 280, 510],
+      [0, 240, 480],
+      [60, 310],
+      [0, 200, 400],
+      [0, 230, 460],
+      [80, 350],
+      [20, 260, 500],
+      [100, 390],
+      [0, 210, 420]
+    ][i];
+  });
+  document.getElementById("message").textContent =
+    "CROSS THE ROAD!";
+  updateHUD();
+}
+document.addEventListener("keydown", e => {
+  const keys = {
+    ArrowUp: [0,-1], w: [0,-1],
+    ArrowDown: [0,1], s: [0,1],
+    ArrowLeft: [-1,0], a: [-1,0],
+    ArrowRight: [1,0], d: [1,0],
+  };
+  if (e.code === "Space") {
+    e.preventDefault();
+    restart();
+    return;
+  }
+  if (keys[e.key]) {
+    e.preventDefault();
+    move(...keys[e.key]);
+  }
+});
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
