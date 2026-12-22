@@ -22,7 +22,7 @@ let gameOver = false;
 let won = false;
 let lastTime = 0;
 let elapsed = 0;
-const frog = { x: 7, y: 14, ride: null };
+const frog = { x: 7, y: 14, ride: null, hopFromX: 7, hopFromY: 14, hopProgress: 1, hopDuration: 0.18 };
 const homes = [1, 4, 7, 10, 13].map(x => ({ x, filled: false }));
 const lanes = [
   { y: 2, type: "log", speed: 65, items: [0, 200, 400] },
@@ -60,6 +60,9 @@ function resetFrog() {
   frog.x = 7;
   frog.y = 14;
   frog.ride = null;
+  frog.hopFromX = frog.x;
+  frog.hopFromY = frog.y;
+  frog.hopProgress = 1;
 }
 function move(dx, dy) {
   if (gameOver || won) return;
@@ -68,6 +71,9 @@ function move(dx, dy) {
   if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS)
     return;
   beep(550);
+  frog.hopFromX = frog.x;
+  frog.hopFromY = frog.y;
+  frog.hopProgress = 0;
   frog.x = nx;
   frog.y = ny;
   frog.ride = null;
@@ -109,6 +115,7 @@ function updateHUD() {
 function update(dt) {
   if (gameOver || won) return;
   elapsed += dt;
+  frog.hopProgress = Math.min(1, frog.hopProgress + dt / frog.hopDuration);
   lanes.forEach(lane => {
     const speed = lane.speed * (1 + (level - 1) * 0.08);
     lane.items = lane.items.map(x => {
@@ -194,14 +201,33 @@ function drawBackground() {
   ctx.fillStyle = "#76918a";
   ctx.fillRect(0, 318, 600, 2);
 }
-function drawFrog(cx, cy, scale = 1) {
+function drawFrog(cx, cy, scale = 1, hop = 0) {
+  // hop is 0..1: lift the frog into an arc, tuck its legs, then land.
+  const lift = Math.sin(hop * Math.PI) * 13;
+  const tuck = Math.sin(hop * Math.PI);
+  const idleBob = hop >= 1 ? Math.sin(elapsed * 5) * 1.2 : 0;
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(cx, cy - lift + idleBob);
   ctx.scale(scale, scale);
+  // Shadow shrinks while the frog is airborne.
+  ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+  ctx.beginPath();
+  ctx.ellipse(0, 15 + lift * 0.65, 12 - tuck * 3, 3 - tuck * 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Feet kick out on takeoff and tuck under the body in mid-hop.
+  ctx.fillStyle = "#55b92e";
+  ctx.fillRect(-17 - tuck * 2, 5 + tuck * 4, 8 + tuck * 2, 6);
+  ctx.fillRect(9 + tuck * 2, 5 + tuck * 4, 8 + tuck * 2, 6);
+  // Slight squash on landing and stretch while airborne.
+  const bodyStretch = 1 + tuck * 0.13;
+  ctx.save();
+  ctx.scale(1 - tuck * 0.05, bodyStretch);
   ctx.fillStyle = "#76d83c";
   ctx.fillRect(-12, -10, 24, 22);
   ctx.fillRect(-17, -5, 7, 12);
   ctx.fillRect(10, -5, 7, 12);
+  ctx.restore();
+  // Eye bumps and eyes.
   ctx.fillStyle = "#a5f35a";
   ctx.fillRect(-12, -16, 10, 10);
   ctx.fillRect(3, -16, 10, 10);
@@ -382,9 +408,14 @@ function draw() {
   drawBackground();
   drawObjects();
   if (!gameOver && !won) {
+    const hop = frog.hopProgress;
+    const visualX = frog.hopFromX + (frog.x - frog.hopFromX) * hop;
+    const visualY = frog.hopFromY + (frog.y - frog.hopFromY) * hop;
     drawFrog(
-      frog.x * SIZE + SIZE / 2,
-      frog.y * SIZE + SIZE / 2
+      visualX * SIZE + SIZE / 2,
+      visualY * SIZE + SIZE / 2,
+      1,
+      hop
     );
   }
   if (gameOver || won) {
