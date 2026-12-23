@@ -4,6 +4,128 @@
 <div class="hud"><div>SCORE: <span id="score">00000</span></div><div>LEVEL: <span id="level">1</span></div></div>
 <canvas id="game" width="600" height="600"></canvas>
 <script>
+const seed = Math.floor(Math.random()*20);
+var colors = shuffle([
+	"#252b35",
+	"#2867b2",
+	"#358c50",
+	"#36a6a0",
+	"#777f89",
+	"#884eaa",
+	"#a65e38",
+	"#d93636",
+	"#e66b91",
+	"#e87526",
+	"#e8b52e",
+	"#eeeeee",
+	"aliceblue",
+	"antiquewhite",
+	"aqua",
+	"aquamarine",
+	"black",
+	"blue",
+	"brown",
+	"burlywood",
+	"cadetblue",
+	"chartreuse",
+	"chocolate",
+	"coral",
+	"cornflowerblue",
+	"cornsilk",
+	"crimson",
+	"cyan",
+	"darkblue",
+	"darkcyan",
+	"darkkhaki",
+	"darkred",
+	"darksalmon",
+	"darkseagreen",
+	"darkviolet",
+	"deeppink",
+	"firebrick",
+	"fuchsia",
+	"gold",
+	"goldenrod",
+	"green",
+	"grey",
+	"hotpink",
+	"indianred",
+	"indigo",
+	"ivory",
+	"lightblue",
+	"lightcoral",
+	"lightsalmon",
+	"lightseagreen",
+	"lime",
+	"magenta",
+	"mediumpurple",
+	"mediumspringgreen",
+	"olive",
+	"orange",
+	"orangered",
+	"palegoldenrod",
+	"palegreen",
+	"palevioletred",
+	"peru",
+	"pink",
+	"plum",
+	"powderblue",
+	"purple",
+	"rebeccapurple",
+	"red",
+	"royalblue",
+	"saddlebrown",
+	"salmon",
+	"sandybrown",
+	"seagreen",
+	"sienna",
+	"silver",
+	"skyblue",
+	"slateblue",
+	"springgreen",
+	"steelblue",
+	"teal",
+	"turquoise",
+	"violet",
+	"yellow",
+	"yellowgreen",
+]);
+var flowerColors = shuffle([
+	"#8ecae6",
+	"#b5a0e8",
+	"#c7a3ed",
+	"#d9a441",
+	"#e6a8d7",
+	"#e85d9e",
+	"#eee8dc",
+	"#f08060",
+	"#f4d76b",
+	"#f5a6c5",
+	"#f9c6d0",
+	"#ff7f7f",
+	"#ffad5a",
+	"#ffffff",
+	"beige",
+	"blanchedalmond",
+	"cornsilk",
+	"floralwhite",
+	"ghostwhite",
+	"honeydew",
+	"ivory",
+	"lemonchiffon",
+	"lightgoldenrod",
+	"lightyellow",
+	"linen",
+	"mintcream",
+	"oldlace",
+	"papayawhite",
+	"pink",
+	"seashell",
+	"snow",
+	"thistle",
+	"white",
+	"whitesmoke",
+]);
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const SIZE = 40;
@@ -26,6 +148,15 @@ const lanes = [{ y: 2, type: "log", speed: 65, items: [0, 200, 400] }, { y: 3, t
 const laneLengths = { 2: 160, 3: 180, 4: 190, 5: 220, 6: 160 };
 let soundOn = true;
 let audio;
+function shuffle(array) {
+    for (var i = array.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = array[i];
+        array[i] = array[j];
+        array[j] = temp;
+    }
+	return array;
+}
 function beep(freq = 440, duration = 0.07) {
   if (!soundOn) return;
   try {
@@ -228,61 +359,35 @@ function drawBackground() {
       ctx.stroke();
 	  // Flowers
 	  if (i % 4 === 0) {
-		  const flowerColours = [
-			"#8ecae6",
-			"#b5a0e8",
-			"#c7a3ed",
-			"#d9a441",
-			"#e6a8d7",
-			"#e85d9e",
-			"#eee8dc",
-			"#f08060",
-			"#f4d76b",
-			"#f5a6c5",
-			"#f9c6d0",
-			"#ff7f7f",
-			"#ffad5a",
-			"#ffffff",
-		  ];
-		  const centerColours = [
+		  const centerColors = [
 			"#e6b94e",
 			"#8b542f",
 			"#5c4935",
 			"#f5a623",
 			"#d17b32",
 		  ];
-		  const seed = i * 127.1;
+		  const s = i * 127.1 + seed;
 		  const variation = (n) => {
-			const value = Math.sin(seed + n * 78.233) * 43758.5453;
+			const value = Math.sin(s + n * 78.233) * 43758.5453;
 			return value - Math.floor(value);
 		  };
-		  const colour = flowerColours[
-			Math.floor(variation(1) * flowerColours.length)
-		  ];
-		  const centerColour = centerColours[
-			Math.floor(variation(2) * centerColours.length)
-		  ];
+		  const color = flowerColors[Math.floor(variation(1) * flowerColors.length)];
+		  const centerColor = centerColors[Math.floor(variation(2) * centerColors.length)];
 		  const petalCount = 4 + Math.floor(variation(3) * 6);
 		  const petalSize = 1.5 + variation(4) * 2;
 		  const petalDistance = 2 + variation(5) * 2;
 		  const flowerSize = 0.8 + variation(6) * 0.7;
 		  const flowerY = y - 5;
-		  ctx.fillStyle = colour;
+		  ctx.fillStyle = color;
 		  for (let p = 0; p < petalCount; p++) {
 			const angle = p * Math.PI * 2 / petalCount;
 			const px = x + Math.cos(angle) * petalDistance;
 			const py = flowerY + Math.sin(angle) * petalDistance;
 			ctx.beginPath();
-			ctx.arc(
-			  px,
-			  py,
-			  petalSize * flowerSize,
-			  0,
-			  Math.PI * 2
-			);
+			ctx.arc(px, py, petalSize * flowerSize, 0, Math.PI * 2);
 			ctx.fill();
 		  }
-		  ctx.fillStyle = centerColour;
+		  ctx.fillStyle = centerColor;
 		  ctx.beginPath();
 		  ctx.arc(x, flowerY, 1.5 + variation(7), 0, Math.PI * 2);
 		  ctx.fill();
@@ -357,30 +462,28 @@ function drawFrog(cx, cy, scale = 1, hop = 0) {
   ctx.fillRect(6, -13, 4, 5);
   ctx.restore();
 }
-function drawCar(x, y, color) {
+function drawCar(x, y, color, direction) {
   ctx.save();
-  // Tires
+  if (direction == "left") {
+	  ctx.translate(x * 2 + 65, 0);
+	  ctx.scale(-1, 1);
+  }
   ctx.fillStyle = "#101214";
   ctx.fillRect(x + 9, y + 21, 13, 10);
   ctx.fillRect(x + 44, y + 21, 13, 10);
-  // Tire hubs
   ctx.fillStyle = "#8a9297";
   ctx.fillRect(x + 13, y + 24, 5, 4);
   ctx.fillRect(x + 48, y + 24, 5, 4);
-  // Main car body
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(x + 2, y + 9, 61, 19, 5);
   ctx.fill();
-  // Lower body highlight
   ctx.fillStyle = "rgba(255,255,255,0.2)";
   ctx.fillRect(x + 7, y + 22, 51, 2);
-  // Roof
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(x + 14, y + 3, 37, 19, 5);
   ctx.fill();
-  // Windshield
   ctx.fillStyle = "#9ccbd9";
   ctx.beginPath();
   ctx.moveTo(x + 18, y + 6);
@@ -389,7 +492,6 @@ function drawCar(x, y, color) {
   ctx.lineTo(x + 13, y + 17);
   ctx.closePath();
   ctx.fill();
-  // Rear window
   ctx.fillStyle = "#9ccbd9";
   ctx.beginPath();
   ctx.moveTo(x + 35, y + 6);
@@ -398,86 +500,16 @@ function drawCar(x, y, color) {
   ctx.lineTo(x + 35, y + 17);
   ctx.closePath();
   ctx.fill();
-  // Window reflections
   ctx.fillStyle = "rgba(255,255,255,0.4)";
   ctx.fillRect(x + 17, y + 8, 3, 6);
   ctx.fillRect(x + 39, y + 8, 3, 5);
-  // Front headlights
   ctx.fillStyle = "#fff4ad";
   ctx.fillRect(x + 59, y + 12, 4, 5);
-  // Rear lights
   ctx.fillStyle = "#e74747";
   ctx.fillRect(x + 2, y + 12, 4, 5);
-  // Bumpers
   ctx.fillStyle = "#aeb5b9";
   ctx.fillRect(x, y + 18, 4, 3);
   ctx.fillRect(x + 61, y + 18, 4, 3);
-  ctx.restore();
-}
-function drawTruck(x, y, color) {
-  ctx.save();
-  // Tires
-  ctx.fillStyle = "#101214";
-  ctx.fillRect(x + 8, y + 21, 13, 10);
-  ctx.fillRect(x + 44, y + 21, 13, 10);
-  // Tire hubs
-  ctx.fillStyle = "#8a9297";
-  ctx.fillRect(x + 12, y + 24, 5, 4);
-  ctx.fillRect(x + 48, y + 24, 5, 4);
-  // Main truck body
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x + 2, y + 12, 61, 16, 3);
-  ctx.fill();
-  // Lower body highlight
-  ctx.fillStyle = "rgba(255,255,255,0.2)";
-  ctx.fillRect(x + 7, y + 23, 51, 2);
-  // Truck bed (rear/right side)
-  ctx.fillStyle = color;
-  ctx.fillRect(x + 34, y + 5, 25, 8);
-  // Bed interior
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.fillRect(x + 37, y + 7, 19, 4);
-  // Bed top rail
-  ctx.fillStyle = color;
-  ctx.fillRect(x + 34, y + 4, 26, 3);
-  // Cab roof
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x + 7, y + 3, 29, 19, 4);
-  ctx.fill();
-  // Front windshield (left-facing)
-  ctx.fillStyle = "#9ccbd9";
-  ctx.beginPath();
-  ctx.moveTo(x + 10, y + 6);
-  ctx.lineTo(x + 20, y + 6);
-  ctx.lineTo(x + 20, y + 18);
-  ctx.lineTo(x + 5, y + 18);
-  ctx.closePath();
-  ctx.fill();
-  // Rear cab window
-  ctx.fillStyle = "#9ccbd9";
-  ctx.beginPath();
-  ctx.moveTo(x + 23, y + 6);
-  ctx.lineTo(x + 32, y + 6);
-  ctx.lineTo(x + 32, y + 18);
-  ctx.lineTo(x + 23, y + 18);
-  ctx.closePath();
-  ctx.fill();
-  // Window reflections
-  ctx.fillStyle = "rgba(255,255,255,0.4)";
-  ctx.fillRect(x + 9, y + 8, 3, 6);
-  ctx.fillRect(x + 25, y + 8, 3, 5);
-  // Front headlights (left)
-  ctx.fillStyle = "#fff4ad";
-  ctx.fillRect(x + 2, y + 14, 4, 5);
-  // Rear lights (right)
-  ctx.fillStyle = "#e74747";
-  ctx.fillRect(x + 59, y + 14, 4, 5);
-  // Bumpers
-  ctx.fillStyle = "#aeb5b9";
-  ctx.fillRect(x, y + 19, 4, 3);
-  ctx.fillRect(x + 61, y + 19, 4, 3);
   ctx.restore();
 }
 function drawPedestrians() {
@@ -485,23 +517,9 @@ function drawPedestrians() {
     const y = pedestrians.y * SIZE + 20;
     const bob = Math.sin(elapsed * 5 + index * 1.7) * 1.5;
     const tagFloat = Math.sin(elapsed * 2.8 + index * 1.9) * 3;
-    const colors = [
-		"#252b35",
-		"#2867b2",
-		"#358c50",
-		"#36a6a0",
-		"#777f89",
-		"#884eaa",
-		"#a65e38",
-		"#d93636",
-		"#e66b91",
-		"#e87526",
-		"#e8b52e",
-		"#eeeeee",
-	];
+	index += seed;
     ctx.save();
     ctx.translate(x, y + bob);
-    // A small side-on walking person.
     ctx.fillStyle = "#34302d";
     ctx.fillRect(8, 12, 4, 8);
     ctx.fillRect(15, 12, 4, 8);
@@ -515,25 +533,10 @@ function drawPedestrians() {
     ctx.fillRect(8, 19, 5, 2);
     ctx.fillRect(15, 19, 5, 2);
     ctx.restore();
-    // The tag follows this pedestrian and gently floats above their head.
     // drawNametag(x + 13, y + bob + tagFloat, pedestrianNames[index]);
   });
 }
 function drawObjects() {
-  const carColors = [
-    "#252b35",
-    "#2867b2",
-    "#358c50",
-    "#36a6a0",
-    "#777f89",
-    "#884eaa",
-    "#a65e38",
-    "#d93636",
-    "#e66b91",
-    "#e87526",
-    "#e8b52e",
-    "#eeeeee",
-  ];
   lanes.forEach((lane, laneIndex) => {
     lane.items.forEach((x, itemIndex) => {
       const y = lane.y * SIZE + 5;
@@ -543,27 +546,22 @@ function drawObjects() {
         const bob = Math.sin(elapsed * 2.4 + laneIndex * 1.1 + itemIndex * 1.7) * 2.1;
         ctx.save();
         ctx.translate(0, bob);
-        // Main wood body
 		ctx.fillStyle = "#80502d";
 		ctx.fillRect(x, y, logWidth, logHeight);
-		// Natural color variation
 		ctx.fillStyle = "#986337";
 		ctx.fillRect(x + 2, y + 3, logWidth - 4, logHeight - 6);
 		ctx.fillStyle = "#704322";
 		ctx.fillRect(x, y, logWidth, 3);
 		ctx.fillRect(x, y + logHeight - 3, logWidth, 3);
-		// Subtle highlight
 		ctx.fillStyle = "rgba(220, 168, 105, 0.25)";
 		ctx.fillRect(x + 3, y + 4, logWidth - 6, 2);
         ctx.restore();
       } else if (lane.type == "car") {
-        // Different car colors for each vehicle
-        const colorIndex = (laneIndex * 3 + itemIndex * 5) % carColors.length;
-        drawCar(x, y, carColors[colorIndex]);
+        const colorIndex = (laneIndex * 3 + itemIndex * 5) % colors.length + seed;
+        drawCar(x, y, colors[colorIndex], "right");
       } else if (lane.type == "truck") {
-        // Different car colors for each vehicle
-        const colorIndex = (laneIndex * 3 + itemIndex * 5) % carColors.length;
-        drawTruck(x, y, carColors[colorIndex]);
+        const colorIndex = (laneIndex * 3 + itemIndex * 5) % colors.length + seed;
+        drawCar(x, y, colors[colorIndex], "left");
       }
     });
   });
