@@ -1,13 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frogger</title><link rel="icon" type="image/x-icon" href="frogger.ico">
-<style>
-* { box-sizing: border-box; }
-body { margin: 0; background: #101820; color: #e8f5d0; font-family: monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 10px; }
-.hud { width: min(600px, 96vw); display: flex; justify-content: space-between; padding: 5px; background: #202d35; border: 2px solid #53666a; font-size: 14px; }
-.hud span { color: #a8ed45; }
-canvas { width: min(600px, 96vw); height: auto; border: 2px solid #53666a; background: #17252b; image-rendering: pixelated; touch-action: none; }
-.instructions { color: #899b94; font-size: 11px; text-align: center; line-height: 1.8; }
-</style></head><body>
+<style>* { box-sizing: border-box; } body { margin: 0; background: #101820; color: #e8f5d0; font-family: monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px 10px; } .hud { width: min(600px, 96vw); display: flex; justify-content: space-between; padding: 5px; background: #202d35; border: 2px solid #53666a; font-size: 14px; } .hud span { color: #a8ed45; } canvas { width: min(600px, 96vw); height: auto; border: 2px solid #53666a; background: #17252b; image-rendering: pixelated; touch-action: none; } .instructions { color: #899b94; font-size: 11px; text-align: center; line-height: 1.8; }</style></head><body>
 <div class="hud"><div>SCORE: <span id="score">00000</span></div><div>LEVEL: <span id="level">1</span></div></div>
 <canvas id="game" width="600" height="600"></canvas>
 <script>
@@ -24,33 +17,12 @@ let deathSplat = null;
 let lastTime = 0;
 let elapsed = 0;
 const waterEffects = [];
-const pedestrianNamePool = [
-  "Alex","Amanda","Amy","Avery","Bailey","Barbara","Brian","Cameron","Casey","Charlie","Dan","Daniel","Drew","Eddie","Finley","Garrett","George","Howard","Hugh","Jamie","Jordan","Morgan","Olivia","Parker","Paul","Pauline","Pete","Peter","Quinn","Reese","Riley","Rob","Robert","Robin","Sam","Skyler","Taylor","Victor","Wanda","Xavier","Yolanda","Zac","Zach","Zachary","Zak","Zoey",
-];
-// Assign each pedestrian a name once, so it stays with that pedestrian
-// as they move across the screen and wrap around.
-const pedestrianNames = [...pedestrianNamePool]
-  .sort(() => Math.random() - 0.5)
-  .slice(0, 4);
-const pedestrians = {
-  y: 13,
-  speed: 35,
-  items: [-30, 145, 320, 495]
-};
+const pedestrianNamePool = ["Alex","Amanda","Amy","Avery","Bailey","Barbara","Brian","Cameron","Casey","Charlie","Dan","Daniel","Drew","Eddie","Finley","Garrett","George","Howard","Hugh","Jamie","Jordan","Morgan","Olivia","Parker","Paul","Pauline","Pete","Peter","Quinn","Reese","Riley","Rob","Robert","Robin","Sam","Skyler","Taylor","Victor","Wanda","Xavier","Yolanda","Zac","Zach","Zachary","Zak","Zoey"];
+const pedestrianNames = [...pedestrianNamePool].sort(() => Math.random() - 0.5).slice(0, 4);
+const pedestrians = { y: 13, speed: 35, items: [-30, 145, 320, 495] };
 const frog = { x: 7, y: 14, ride: null, hopFromX: 7, hopFromY: 14, hopProgress: 1, hopDuration: 0.18 };
 const homes = [1, 4, 7, 10, 13].map(x => ({ x, filled: false }));
-const lanes = [
-  { y: 2, type: "log", speed: 65, items: [0, 200, 400] },
-  { y: 3, type: "log", speed: -85, items: [50, 280, 510] },
-  { y: 4, type: "log", speed: 75, items: [0, 240, 480] },
-  { y: 5, type: "log", speed: -95, items: [60, 310] },
-  { y: 6, type: "log", speed: 70, items: [0, 200, 400] },
-  { y: 8, type: "truck", speed: -130, items: [0, 230, 460] },
-  { y: 9, type: "truck", speed: -170, items: [80, 350] },
-  { y: 10, type: "", speed: 110, items: [] },
-  { y: 11, type: "car", speed: 150, items: [100, 390] },
-  { y: 12, type: "car", speed: 180, items: [0, 210, 420] }
-];
+const lanes = [{ y: 2, type: "log", speed: 65, items: [0, 200, 400] }, { y: 3, type: "log", speed: -85, items: [50, 280, 510] }, { y: 4, type: "log", speed: 75, items: [0, 240, 480] }, { y: 5, type: "log", speed: -95, items: [60, 310] }, { y: 6, type: "log", speed: 70, items: [0, 200, 400] }, { y: 8, type: "truck", speed: -130, items: [0, 230, 460] }, { y: 9, type: "truck", speed: -170, items: [80, 350] }, { y: 10, type: "", speed: 110, items: [] }, { y: 11, type: "car", speed: 150, items: [100, 390] }, { y: 12, type: "car", speed: 180, items: [0, 210, 420] }];
 const laneLengths = { 2: 160, 3: 180, 4: 190, 5: 220, 6: 160 };
 let soundOn = true;
 let audio;
@@ -756,16 +728,16 @@ function restart() {
   pedestrians.items = [-30, 145, 320, 495];
   lanes.forEach((lane, i) => {
     lane.items = [
-      [0, 200, 400],
-      [50, 280, 510],
-      [0, 240, 480],
-      [60, 310],
-      [0, 200, 400],
-      [0, 230, 460],
-      [80, 350],
-      [20, 260, 500],
-      [100, 390],
-      [0, 210, 420]
+      [0, 200, 400], // log
+      [50, 280, 510], // log
+      [0, 240, 480], // log
+      [60, 310], // log
+      [0, 200, 400], // log
+      [0, 230, 460], // truck
+      [80, 350], // truck
+      [],
+      [100, 390], // car
+      [0, 210, 420] // car
     ][i];
   });
   updateHUD();
