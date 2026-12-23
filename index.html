@@ -56,8 +56,7 @@ function move(dx, dy) {
   if (gameOver || won) return;
   const nx = frog.x + dx;
   const ny = frog.y + dy;
-  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS)
-    return;
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
   beep(550);
   frog.hopFromX = frog.x;
   frog.hopFromY = frog.y;
@@ -83,21 +82,14 @@ function move(dx, dy) {
         level++;
         resetFrog();
       }
-    } else {
-      die();
-    }
+    } else { die(); }
   }
   updateHUD();
 }
 function die(splat = false) {
   if (gameOver || won) return;
   beep(130, 0.3);
-  if (splat) {
-    deathSplat = {
-      x: frog.x * SIZE + SIZE / 2,
-      y: frog.y * SIZE + SIZE / 2
-    };
-  }
+  // if (splat) { deathSplat = { x: frog.x * SIZE + SIZE / 2, y: frog.y * SIZE + SIZE / 2 }; }
   gameOver = true;
   updateHUD();
 }
@@ -112,16 +104,12 @@ function update(dt) {
   frog.hopProgress = Math.min(1, frog.hopProgress + dt / frog.hopDuration);
   if (previousHopProgress < 1 && frog.hopProgress >= 1 &&
       frog.hopFromY !== frog.y && frog.y >= 1 && frog.y <= 6) {
-    waterEffects.push({
-      x: frog.x * SIZE + SIZE / 2, y: frog.y * SIZE + SIZE / 2 + 8,
-      age: 0, duration: 0.48, strength: frog.y === 1 ? 1.15 : 1
-    });
+    waterEffects.push({ x: frog.x * SIZE + SIZE / 2, y: frog.y * SIZE + SIZE / 2 + 8, age: 0, duration: 0.48, strength: frog.y === 1 ? 1.15 : 1 });
   }
   waterEffects.forEach(effect => effect.age += dt);
   for (let i = waterEffects.length - 1; i >= 0; i--) {
     if (waterEffects[i].age >= waterEffects[i].duration) waterEffects.splice(i, 1);
   }
-  // A single, slow-moving pedestrian stream crosses the approach to the road.
   pedestrians.items = pedestrians.items.map(x => {
     let next = x + pedestrians.speed * dt;
     if (next > 650) next = -70;
@@ -136,7 +124,6 @@ function update(dt) {
       return next;
     });
   });
-  // Carry frog along with a floating log.
   if (frog.y >= 2 && frog.y <= 6) {
     const lane = lanes.find(l => l.y === frog.y);
     const frogCenter = frog.x * SIZE + SIZE / 2;
@@ -154,7 +141,6 @@ function update(dt) {
       return;
     }
   }
-  // Pedestrians occupy one crossing lane immediately before the road.
   if (frog.y === pedestrians.y) {
     const frogLeft = frog.x * SIZE + 7;
     const frogRight = frogLeft + 26;
@@ -166,8 +152,8 @@ function update(dt) {
       return;
     }
   }
-  // Collision detection with cars.
-  if (frog.y >= 8 && frog.y <= 12) {
+  // Car collision check - is the frog in a car lane?
+  if ((frog.y >= 8 && frog.y <= 9) || (frog.y >= 11 && frog.y <= 12)) {
     const lane = lanes.find(l => l.y === frog.y);
     const frogLeft = frog.x * SIZE + 7;
     const frogRight = frogLeft + 26;
@@ -243,29 +229,28 @@ function drawBackground() {
 	  // Flowers
 	  if (i % 4 === 0) {
 		  const flowerColours = [
-			"#f4d76b", // Golden yellow
-			"#f5a6c5", // Pink
-			"#eee8dc", // Cream
-			"#c7a3ed", // Lavender
-			"#ff7f7f", // Coral
-			"#ffad5a", // Orange
-			"#e85d9e", // Deep pink
-			"#8ecae6", // Sky blue
-			"#b5a0e8", // Violet
-			"#f9c6d0", // Blush
-			"#ffffff", // White
-			"#d9a441", // Gold
-			"#e6a8d7", // Orchid
-			"#f08060"  // Salmon
+			"#8ecae6",
+			"#b5a0e8",
+			"#c7a3ed",
+			"#d9a441",
+			"#e6a8d7",
+			"#e85d9e",
+			"#eee8dc",
+			"#f08060",
+			"#f4d76b",
+			"#f5a6c5",
+			"#f9c6d0",
+			"#ff7f7f",
+			"#ffad5a",
+			"#ffffff",
 		  ];
 		  const centerColours = [
 			"#e6b94e",
 			"#8b542f",
 			"#5c4935",
 			"#f5a623",
-			"#d17b32"
+			"#d17b32",
 		  ];
-		  // Deterministic variation for each flower
 		  const seed = i * 127.1;
 		  const variation = (n) => {
 			const value = Math.sin(seed + n * 78.233) * 43758.5453;
@@ -297,13 +282,11 @@ function drawBackground() {
 			);
 			ctx.fill();
 		  }
-		  // Flower center
 		  ctx.fillStyle = centerColour;
 		  ctx.beginPath();
 		  ctx.arc(x, flowerY, 1.5 + variation(7), 0, Math.PI * 2);
 		  ctx.fill();
 	  }
-      // Occasional little stones
       if (i % 9 === 0) {
         ctx.fillStyle = "#89918a";
         ctx.beginPath();
@@ -318,7 +301,7 @@ function drawBackground() {
   // Top bank
   ctx.fillStyle = "#164d77";
   ctx.fillRect(0, 0, 600, 80);
-  // Lily pads gently bob and rock on the water.
+  // Lily pads
   homes.forEach((home, index) => {
     const x = home.x * SIZE;
     const bob = Math.sin(elapsed * 2.1 + index * 1.35) * 2;
@@ -345,23 +328,19 @@ function drawBackground() {
   ctx.fillRect(0, 318, 600, 2);
 }
 function drawFrog(cx, cy, scale = 1, hop = 0) {
-  // hop is 0..1: lift the frog into an arc, tuck its legs, then land.
   const lift = Math.sin(hop * Math.PI) * 13;
   const tuck = Math.sin(hop * Math.PI);
   const idleBob = hop >= 1 ? Math.sin(elapsed * 5) * 1.2 : 0;
   ctx.save();
   ctx.translate(cx, cy - lift + idleBob);
   ctx.scale(scale, scale);
-  // Shadow shrinks while the frog is airborne.
   ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
   ctx.beginPath();
   ctx.ellipse(0, 15 + lift * 0.65, 12 - tuck * 3, 3 - tuck * 0.8, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Feet kick out on takeoff and tuck under the body in mid-hop.
   ctx.fillStyle = "#55b92e";
   ctx.fillRect(-17 - tuck * 2, 5 + tuck * 4, 8 + tuck * 2, 6);
   ctx.fillRect(9 + tuck * 2, 5 + tuck * 4, 8 + tuck * 2, 6);
-  // Slight squash on landing and stretch while airborne.
   const bodyStretch = 1 + tuck * 0.13;
   ctx.save();
   ctx.scale(1 - tuck * 0.05, bodyStretch);
@@ -370,7 +349,6 @@ function drawFrog(cx, cy, scale = 1, hop = 0) {
   ctx.fillRect(-17, -5, 7, 12);
   ctx.fillRect(10, -5, 7, 12);
   ctx.restore();
-  // Eye bumps and eyes.
   ctx.fillStyle = "#a5f35a";
   ctx.fillRect(-12, -16, 10, 10);
   ctx.fillRect(3, -16, 10, 10);
@@ -508,18 +486,18 @@ function drawPedestrians() {
     const bob = Math.sin(elapsed * 5 + index * 1.7) * 1.5;
     const tagFloat = Math.sin(elapsed * 2.8 + index * 1.9) * 3;
     const colors = [
-		"#d93636", // Red
-		"#2867b2", // Blue
-		"#e8b52e", // Yellow
-		"#e87526", // Orange
-		"#358c50", // Green
-		"#884eaa", // Purple
-		"#eeeeee", // White
-		"#777f89", // Silver
-		"#252b35", // Black
-		"#e66b91", // Pink
-		"#36a6a0", // Teal
-		"#a65e38"  // Brown
+		"#252b35",
+		"#2867b2",
+		"#358c50",
+		"#36a6a0",
+		"#777f89",
+		"#884eaa",
+		"#a65e38",
+		"#d93636",
+		"#e66b91",
+		"#e87526",
+		"#e8b52e",
+		"#eeeeee",
 	];
     ctx.save();
     ctx.translate(x, y + bob);
@@ -543,18 +521,18 @@ function drawPedestrians() {
 }
 function drawObjects() {
   const carColors = [
-    "#d93636", // Red
-    "#2867b2", // Blue
-    "#e8b52e", // Yellow
-    "#e87526", // Orange
-    "#358c50", // Green
-    "#884eaa", // Purple
-    "#eeeeee", // White
-    "#777f89", // Silver
-    "#252b35", // Black
-    "#e66b91", // Pink
-    "#36a6a0", // Teal
-    "#a65e38"  // Brown
+    "#252b35",
+    "#2867b2",
+    "#358c50",
+    "#36a6a0",
+    "#777f89",
+    "#884eaa",
+    "#a65e38",
+    "#d93636",
+    "#e66b91",
+    "#e87526",
+    "#e8b52e",
+    "#eeeeee",
   ];
   lanes.forEach((lane, laneIndex) => {
     lane.items.forEach((x, itemIndex) => {
